@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TX Decoder - EVM Transaction Decoder</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-dim: #8b949e;
+            --accent: #58a6ff;
+            --success: #3fb950;
+            --danger: #f85149;
+            --warning: #d29922;
+        }
+        
+        * { box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: var(--text-dim);
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        input[type="text"], select {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: 'SF Mono', Monaco, monospace;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+        }
+        
+        input[type="text"]::placeholder {
+            color: var(--text-dim);
+        }
+        
+        select {
+            cursor: pointer;
+        }
+        
+        button {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        
+        button:hover {
+            opacity: 0.9;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card h2 {
+            margin-top: 0;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-dim);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .row {
+            display: flex;
+            margin-bottom: 8px;
+        }
+        
+        .label {
+            width: 120px;
+            color: var(--text-dim);
+            flex-shrink: 0;
+        }
+        
+        .value {
+            font-family: 'SF Mono', Monaco, monospace;
+            word-break: break-all;
+        }
+        
+        .value.success { color: var(--success); }
+        .value.danger { color: var(--danger); }
+        .value.accent { color: var(--accent); }
+        .value.warning { color: var(--warning); }
+        
+        .mono {
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 13px;
+        }
+        
+        .log-item {
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        
+        .log-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .log-index {
+            color: var(--text-dim);
+            font-size: 12px;
+        }
+        
+        .log-event {
+            color: var(--success);
+            font-weight: 500;
+        }
+        
+        .log-address {
+            color: var(--accent);
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 12px;
+        }
+        
+        .log-topics {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 8px;
+        }
+        
+        .topic {
+            font-family: 'SF Mono', Monaco, monospace;
+            word-break: break-all;
+            margin: 4px 0;
+        }
+        
+        .error {
+            background: rgba(248, 81, 73, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-dim);
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        #result {
+            display: none;
+        }
+        
+        .truncate {
+            max-width: 500px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+        
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 TX Decoder</h1>
+        <p class="subtitle">Decode Ethereum transactions: calldata, events, and traces</p>
+        
+        <div class="input-group">
+            <input type="text" id="txHash" placeholder="0x..." autocomplete="off">
+            <select id="chain">
+                <option value="eth">Ethereum</option>
+                <option value="polygon">Polygon</option>
+                <option value="base">Base</option>
+                <option value="arbitrum">Arbitrum</option>
+                <option value="optimism">Optimism</option>
+                <option value="sepolia">Sepolia</option>
+            </select>
+            <button id="decodeBtn" onclick="decode()">Decode</button>
+        </div>
+        
+        <div id="error" class="error" style="display: none;"></div>
+        <div id="loading" class="loading" style="display: none;">
+            <span class="spinner"></span> Decoding transaction...
+        </div>
+        
+        <div id="result">
+            <div class="card">
+                <h2>Transaction</h2>
+                <div class="row">
+                    <span class="label">Hash</span>
+                    <span class="value mono" id="r-hash"></span>
+                </div>
+                <div class="row">
+                    <span class="label">Chain</span>
+                    <span class="value" id="r-chain"></span>
+                </div>
+                <div class="row">
+                    <span class="label">Status</span>
+                    <span class="value" id="r-status"></span>
+                </div>
+                <div class="row">
+                    <span class="label">Block</span>
+                    <span class="value" id="r-block"></span>
+                </div>
+                <div class="row">
+                    <span class="label">From</span>
+                    <span class="value mono accent" id="r-from"></span>
+                </div>
+                <div class="row">
+                    <span class="label">To</span>
+                    <span class="value mono accent" id="r-to"></span>
+                </div>
+                <div class="row">
+                    <span class="label">Value</span>
+                    <span class="value" id="r-value"></span>
+                </div>
+                <div class="row">
+                    <span class="label">Gas Used</span>
+                    <span class="value" id="r-gas"></span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Calldata</h2>
+                <div class="row">
+                    <span class="label">Selector</span>
+                    <span class="value mono" id="r-selector"></span>
+                </div>
+                <div class="row">
+                    <span class="label">Function</span>
+                    <span class="value success" id="r-function"></span>
+                </div>
+                <div class="row">
+                    <span class="label">Raw</span>
+                    <span class="value mono truncate" id="r-calldata"></span>
+                </div>
+            </div>
+            
+            <div class="card" id="logs-card" style="display: none;">
+                <h2>Events (<span id="r-log-count">0</span> logs)</h2>
+                <div id="r-logs"></div>
+            </div>
+        </div>
+        
+        <footer>
+            <a href="https://github.com/glaucon905-dev/tx-decoder">GitHub</a> · 
+            Built with ❤️ for EVM developers
+        </footer>
+    </div>
+    
+    <script>
+        const RPCS = {
+            eth: 'https://eth.drpc.org',
+            polygon: 'https://polygon.drpc.org',
+            base: 'https://base.drpc.org',
+            arbitrum: 'https://arbitrum.drpc.org',
+            optimism: 'https://optimism.drpc.org',
+            sepolia: 'https://ethereum-sepolia-rpc.publicnode.com',
+        };
+        
+        const CHAIN_NAMES = {
+            eth: 'Ethereum Mainnet',
+            polygon: 'Polygon',
+            base: 'Base',
+            arbitrum: 'Arbitrum One',
+            optimism: 'Optimism',
+            sepolia: 'Sepolia Testnet',
+        };
+        
+        const sigCache = {};
+        
+        async function rpcCall(rpc, method, params) {
+            const res = await fetch(rpc, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', method, params, id: 1 }),
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.result;
+        }
+        
+        async function lookupSelector(sel) {
+            if (sigCache[sel]) return sigCache[sel];
+            try {
+                const res = await fetch(`https://www.4byte.directory/api/v1/signatures/?hex_signature=${sel}`);
+                const data = await res.json();
+                const sigs = data.results.sort((a, b) => a.id - b.id).map(r => r.text_signature);
+                sigCache[sel] = sigs;
+                return sigs;
+            } catch {
+                return [];
+            }
+        }
+        
+        async function lookupEvent(topic) {
+            if (sigCache[topic]) return sigCache[topic];
+            try {
+                const res = await fetch(`https://www.4byte.directory/api/v1/event-signatures/?hex_signature=${topic}`);
+                const data = await res.json();
+                const sigs = data.results.sort((a, b) => a.id - b.id).map(r => r.text_signature);
+                sigCache[topic] = sigs;
+                return sigs;
+            } catch {
+                return [];
+            }
+        }
+        
+        function weiToEth(wei) {
+            const eth = BigInt(wei) / BigInt(1e18);
+            const remainder = BigInt(wei) % BigInt(1e18);
+            if (remainder === 0n) return eth.toString();
+            const decimal = remainder.toString().padStart(18, '0').replace(/0+$/, '');
+            return `${eth}.${decimal}`;
+        }
+        
+        async function decode() {
+            const txHash = document.getElementById('txHash').value.trim();
+            const chain = document.getElementById('chain').value;
+            const rpc = RPCS[chain];
+            
+            if (!txHash.match(/^0x[a-fA-F0-9]{64}$/)) {
+                showError('Invalid transaction hash');
+                return;
+            }
+            
+            showLoading(true);
+            hideError();
+            document.getElementById('result').style.display = 'none';
+            
+            try {
+                const [tx, receipt] = await Promise.all([
+                    rpcCall(rpc, 'eth_getTransactionByHash', [txHash]),
+                    rpcCall(rpc, 'eth_getTransactionReceipt', [txHash]),
+                ]);
+                
+                if (!tx) throw new Error('Transaction not found');
+                if (!receipt) throw new Error('Receipt not found (tx may be pending)');
+                
+                // Basic info
+                document.getElementById('r-hash').textContent = txHash;
+                document.getElementById('r-chain').textContent = CHAIN_NAMES[chain];
+                
+                const status = receipt.status === '0x1' ? 'Success' : 'Failed';
+                const statusEl = document.getElementById('r-status');
+                statusEl.textContent = status;
+                statusEl.className = 'value ' + (status === 'Success' ? 'success' : 'danger');
+                
+                document.getElementById('r-block').textContent = parseInt(receipt.blockNumber, 16).toLocaleString();
+                document.getElementById('r-from').textContent = tx.from;
+                document.getElementById('r-to').textContent = tx.to || '(contract creation)';
+                document.getElementById('r-value').textContent = weiToEth(tx.value) + ' ETH';
+                document.getElementById('r-gas').textContent = parseInt(receipt.gasUsed, 16).toLocaleString();
+                
+                // Calldata
+                const calldata = tx.input || '0x';
+                const selector = calldata.length >= 10 ? calldata.slice(0, 10) : '';
+                document.getElementById('r-selector').textContent = selector || '(none)';
+                document.getElementById('r-calldata').textContent = calldata;
+                
+                if (selector) {
+                    const sigs = await lookupSelector(selector);
+                    document.getElementById('r-function').textContent = sigs[0] || '(unknown)';
+                } else {
+                    document.getElementById('r-function').textContent = '(transfer/empty)';
+                }
+                
+                // Logs
+                const logs = receipt.logs || [];
+                const logsCard = document.getElementById('logs-card');
+                const logsContainer = document.getElementById('r-logs');
+                document.getElementById('r-log-count').textContent = logs.length;
+                
+                if (logs.length > 0) {
+                    logsCard.style.display = 'block';
+                    logsContainer.innerHTML = '';
+                    
+                    for (let i = 0; i < logs.length; i++) {
+                        const log = logs[i];
+                        const topic0 = log.topics[0];
+                        const eventSigs = topic0 ? await lookupEvent(topic0) : [];
+                        
+                        const logEl = document.createElement('div');
+                        logEl.className = 'log-item';
+                        logEl.innerHTML = `
+                            <div class="log-header">
+                                <span class="log-index">[${i}]</span>
+                                <span class="log-event">${eventSigs[0] || '(unknown)'}</span>
+                            </div>
+                            <div class="log-address">${log.address}</div>
+                            <div class="log-topics">
+                                ${log.topics.map((t, j) => `<div class="topic">${j === 0 ? 'sig: ' : `topic${j}: `}${t}</div>`).join('')}
+                                ${log.data !== '0x' ? `<div class="topic">data: ${log.data.slice(0, 66)}${log.data.length > 66 ? '...' : ''}</div>` : ''}
+                            </div>
+                        `;
+                        logsContainer.appendChild(logEl);
+                    }
+                } else {
+                    logsCard.style.display = 'none';
+                }
+                
+                document.getElementById('result').style.display = 'block';
+            } catch (e) {
+                showError(e.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        function showError(msg) {
+            const el = document.getElementById('error');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+        
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+        
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+            document.getElementById('decodeBtn').disabled = show;
+        }
+        
+        // Enter key support
+        document.getElementById('txHash').addEventListener('keypress', e => {
+            if (e.key === 'Enter') decode();
+        });
+        
+        // URL params
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('tx')) {
+            document.getElementById('txHash').value = params.get('tx');
+            if (params.get('chain')) {
+                document.getElementById('chain').value = params.get('chain');
+            }
+            decode();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "txdecode"
+version = "0.1.0"
+description = "EVM Transaction Decoder - decode calldata, events, and traces"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "glaucon905-dev"}
+]
+keywords = ["ethereum", "evm", "transaction", "decoder", "solidity", "smart-contracts"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0.0"]
+
+[project.scripts]
+txdecode = "txdecode:main"
+
+[project.urls]
+Homepage = "https://github.com/glaucon905-dev/tx-decoder"
+Repository = "https://github.com/glaucon905-dev/tx-decoder"
